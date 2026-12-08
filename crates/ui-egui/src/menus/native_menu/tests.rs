@@ -60,6 +60,49 @@ fn click(h: &mut Harness<'static, Box<PhotocraftApp>>, events: &Events, id: &str
     h.run_steps(3);
 }
 
+/// AppKit supplies the menu equivalent without a key-up that egui-winit can deliver.
+fn menu_key(h: &mut Harness<'static, Box<PhotocraftApp>>, events: &Events, shortcut: &str) {
+    let chord = craft::keymap::Chord::parse(shortcut).unwrap();
+    events.borrow_mut().push(Event::Key(chord));
+    h.event(egui::Event::ModifiersChanged(egui::Modifiers::MAC_CMD | egui::Modifiers::COMMAND));
+    h.run_steps(3);
+}
+
+#[test]
+fn repeated_native_undo_reverts_each_edit() {
+    let (mut h, _, events) = harness(true);
+    craft::ui::testing::windows::set_os(&h.ctx, craft::host::target::Os::Mac);
+    let layers = |app: &PhotocraftApp| app.session.active().unwrap().doc.layers.len();
+    let initial = layers(h.state());
+    for _ in 0..3 {
+        h.state_mut().run("layer.new.layer", json!({})).unwrap();
+    }
+    h.run_steps(2);
+    assert_eq!(layers(h.state()), initial + 3);
+    for remaining in (0..3).rev() {
+        menu_key(&mut h, &events, "Cmd+Z");
+        assert_eq!(layers(h.state()), initial + remaining, "each Undo removes one added layer");
+    }
+}
+
+#[test]
+fn repeated_native_zoom_steps_in_both_directions() {
+    let (mut h, _, events) = harness(true);
+    craft::ui::testing::windows::set_os(&h.ctx, craft::host::target::Os::Mac);
+    let ctx = h.ctx.clone();
+    h.state_mut().session.edit_prefs(|prefs| prefs.general.animated_zoom = false);
+    crate::menus::invoke(h.state_mut(), &ctx, "view.actualPixels", json!({})).unwrap();
+    h.run_steps(3);
+    for (shortcut, direction) in [("Cmd+=", 1.0), ("Cmd+-", -1.0)] {
+        for step in 1..=3 {
+            let before = h.state().ui.views[0].zoom;
+            menu_key(&mut h, &events, shortcut);
+            let after = h.state().ui.views[0].zoom;
+            assert!((after - before) * direction > 0.0, "{shortcut} step {step} should change zoom: {before} -> {after}");
+        }
+    }
+}
+
 fn laid(app: &mut PhotocraftApp) -> Layout {
     let ctx = app.ctx().clone();
     laid_out(app, &ctx)
