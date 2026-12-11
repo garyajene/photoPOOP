@@ -7,6 +7,16 @@
 
 /// Shell commands: id, label, menu path, default shortcut.
 pub const SHELL_COMMANDS: &[(&str, &str, &[&str], Option<&str>)] = &[
+    #[cfg(not(target_arch = "wasm32"))]
+    ("ai.fill", "Generative Fill", &["AI Tools"], None),
+    #[cfg(not(target_arch = "wasm32"))]
+    ("ai.tryOn", "Virtual Try-On", &["AI Tools"], None),
+    #[cfg(not(target_arch = "wasm32"))]
+    ("ai.generate", "Generate Image", &["AI Tools"], None),
+    #[cfg(not(target_arch = "wasm32"))]
+    ("ai.restoreToolbar", "Restore AI Toolbar", &["AI Tools"], None),
+    #[cfg(not(target_arch = "wasm32"))]
+    ("ai.configure", "AI Configuration", &["Edit", "Preferences"], None),
     ("layer.selectUnderCursor", "Select Layer Under Cursor", &[], None),
     ("ui.symmetryTransform", "Transform Symmetry", &[], None),
     // Right-click the options bar's tool icon (#2825); `tool.resetAll` asks first.

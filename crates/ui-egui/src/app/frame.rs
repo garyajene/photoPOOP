@@ -277,6 +277,8 @@ impl PhotocraftApp {
         crate::dialogs::run(self, ui);
         canvas::extra_windows(self, ui);
         screen_picker::show(self, ui);
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::ai_tools::show(self, &ctx, home);
         smart_svg_ui::poll(self, &ctx);
         // Esc and the view keys read the window's intents last, once every UI above had its chance at Esc.
         if !canvas::start_screen::escape_home(self, &ctx, home_escape_blocked) {

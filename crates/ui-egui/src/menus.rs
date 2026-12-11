@@ -119,7 +119,20 @@ fn refused(app: &PhotocraftApp) -> Vec<CommandRef> {
 }
 
 /// Top-level menus in Photoshop order.
-pub const TOP_MENUS: [&str; 10] = ["File", "Edit", "Image", "Layer", "Type", "Select", "Filter", "View", "Window", "Help"];
+pub const TOP_MENUS: &[&str] = &[
+    "File",
+    "Edit",
+    "Image",
+    "Layer",
+    "Type",
+    "Select",
+    "Filter",
+    "View",
+    "Window",
+    #[cfg(not(target_arch = "wasm32"))]
+    "AI Tools",
+    "Help",
+];
 
 /// UI-level commands (handled by the shell rather than the engine): id, label, menu, shortcut.
 /// The table is the engine's ([`photocraft_engine::shell_commands::SHELL_COMMANDS`]), so the

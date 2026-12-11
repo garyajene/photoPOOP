@@ -5,7 +5,7 @@ use super::items;
 use super::menu_gate;
 
 /// Mnemonic letters of the top-level menus, followed by the English command-specific letters.
-const PREFERRED: [(&str, char); 11] = [
+const PREFERRED: &[(&str, char)] = &[
     ("File", 'F'),
     ("Edit", 'E'),
     ("Image", 'I'),
@@ -15,13 +15,15 @@ const PREFERRED: [(&str, char); 11] = [
     ("Filter", 'T'),
     ("View", 'V'),
     ("Window", 'W'),
+    #[cfg(not(target_arch = "wasm32"))]
+    ("AI Tools", 'A'),
     ("Help", 'H'),
     ("layer.new.layerFromBackground", 'B'),
 ];
 
 fn mnemonic_letters(language: &str) -> &'static [(&'static str, char)] {
     // The measured English B of "Background" (#20023). Translated menus keep their own letters.
-    if language == "en" { &PREFERRED } else { &PREFERRED[..super::TOP_MENUS.len()] }
+    if language == "en" { PREFERRED } else { &PREFERRED[..super::TOP_MENUS.len()] }
 }
 
 /// Draws the in-window menu bar over the one menu model. Picks are fired commands from
