@@ -26,6 +26,8 @@ macro_rules! tl {
         $crate::i18n::t($s)
     };
 }
+#[cfg(not(target_arch = "wasm32"))]
+mod ai_tools;
 mod brush_mode_menu;
 pub mod canvas;
 mod channel_titles;
@@ -325,6 +327,8 @@ pub use tools::vector_ui;
 type InfoSampleKey = (DocId, i32, i32, u64, u32, u32);
 
 pub struct PhotocraftApp {
+    #[cfg(not(target_arch = "wasm32"))]
+    ai_tools: ai_tools::State,
     pub session: Session,
     pub ui: UiState,
     pub services: Services,

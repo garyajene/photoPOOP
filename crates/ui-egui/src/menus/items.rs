@@ -518,7 +518,7 @@ fn build(app: &PhotocraftApp) -> Built {
             row.tooltip = Some(crate::i18n::tr(lang, &tip).to_string());
         }
     }
-    let mut bar = from_items(&TOP_MENUS, &rows);
+    let mut bar = from_items(TOP_MENUS, &rows);
     set_scale_submenu_availability(&mut bar);
     bar.tag_item(&CommandRef::new("help.about"), ItemRole::About);
     bar.tag_item(&CommandRef::new("file.exit"), ItemRole::Quit);

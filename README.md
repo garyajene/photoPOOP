@@ -315,6 +315,12 @@ Maintainers: [`docs/releasing.md`](docs/releasing.md) explains how releases are 
 > [!IMPORTANT]
 > **Status:** PhotoCraft is in early alpha, and we want to be straight about where it stands: much of Photoshop's feature surface exists in some form, but **it is not yet a Photoshop replacement for daily professional work**. The biggest gaps are AI/generative features, 15 missing tools, depth in typography and pro workflows, and plug-in compatibility. Every Photoshop menu item is wired to a command ([`docs/parity-checklist.md`](docs/parity-checklist.md)), but that measures wiring, not behaviour. The honest, dimension-by-dimension picture and where we're going next are in the [roadmap](ROADMAP.md) and [parity assessment](docs/target-app-parity.md). Expect rough edges, and please file issues (include your OS, document size, layer count and a screenshot). You can also tell us what broke on [Discord](https://discord.gg/artcraft).
 
+### AI tools on macOS
+
+Open **PhotoPOOP → Settings → AI Configuration** (under **Edit → Preferences** in the editor menu) and save your Replicate API token to macOS Keychain. Use **AI Tools** in the menu bar or the floating canvas toolbar to open Generative Fill, Virtual Try-On, or Generate Image. Drag the toolbar by its handle, hide it with **Hide**, or use **AI Tools → Restore AI Toolbar** to return it to the canvas.
+
+Generative Fill uses the active selection and inserts the result on a separate layer. Virtual Try-On accepts a person image or the current document and a garment image. Virtual Try-On and Generate Image let you preview the result before inserting it as a layer or opening it in a new document. Generation sends the selected inputs to Replicate and uses your Replicate account.
+
 ## Community packages
 
 These installers are maintained by community members, not by the PhotoCraft team.
