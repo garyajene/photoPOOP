@@ -1,13 +1,7 @@
-PhotoCraft app icon (photocraft.svg, photocraft-small.svg and every file derived from them in
-this directory: photocraft-1024.png, photocraft.icns, photocraft.ico, hicolor/).
+The PhotoPOOP artwork in photoPoop_logo.svg was supplied by the PhotoPOOP
+repository owner for use as the fork's logo. Stable and nightly icon files are
+renders of that artwork. No separate artwork license was supplied.
 
-Original artwork made for this project by the project owner: an engraving-style drawing created
-in ArtCraft, then vectorised. No third-party material. Licensed like the rest of PhotoCraft,
-under either of
-
-  * Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0)
-  * MIT license (https://opensource.org/licenses/MIT)
-
-at your option.
-
-Regenerate the derived files with packaging/icons.sh.
+The upstream PhotoCraft icon and historical derivatives were made and licensed
+as described in the upstream artwork notice:
+https://github.com/storytold/photocraft/blob/f5971573afffc146a9640619c1804a3f0176dd10/assets/app-icon/LICENSE.txt

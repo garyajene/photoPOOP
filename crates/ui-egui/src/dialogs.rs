@@ -37,14 +37,14 @@ pub(crate) fn batch_result(app: &mut PhotocraftApp, result: &Value) {
         crate::notices::error(app, error.to_owned());
         alerts::show(
             app,
-            Alert::new(tl!("PhotoCraft"), tl!("Batch finished, but the error log could not be saved.")).tone(Tone::Bad, Label::from(error.to_owned())),
+            Alert::new(tl!("PhotoPOOP"), tl!("Batch finished, but the error log could not be saved.")).tone(Tone::Bad, Label::from(error.to_owned())),
         );
     } else if result.get("errorLog").and_then(Value::as_str).is_some_and(|path| !path.trim().is_empty())
         && result.get("errors").and_then(Value::as_array).is_some_and(|errors| !errors.is_empty())
     {
         app.ui.status_error = true;
         app.ui.status = tl!("Batch finished with errors. Check the error log.").into();
-        alerts::show(app, Alert::new(tl!("PhotoCraft"), tl!("Batch finished with errors.")).tone(Tone::Bad, tl!("Check the error log for details.")));
+        alerts::show(app, Alert::new(tl!("PhotoPOOP"), tl!("Batch finished with errors.")).tone(Tone::Bad, tl!("Check the error log for details.")));
     }
 }
 

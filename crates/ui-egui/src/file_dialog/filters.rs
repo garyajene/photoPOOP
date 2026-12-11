@@ -25,7 +25,7 @@ const SVG_EXTS: &[&str] = &["svg", "svgz"];
 pub(super) const OPEN_FILTERS: &[(&str, &[&str])] = &[
     ("Photoshop", &["psd", "psdt"]),
     ("Large Document Format", &["psb"]),
-    ("PhotoCraft", &["pcraft"]),
+    ("PhotoPOOP", &["pcraft"]),
     ("Affinity", &["af", "afdesign", "afphoto", "afpub"]),
     ("Amiga IFF", &["iff", "lbm", "ilbm"]),
     ("BMP", &["bmp", "dib"]),

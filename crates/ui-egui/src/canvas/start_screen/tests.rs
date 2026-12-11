@@ -29,7 +29,7 @@ fn rect(h: &H, label: &str) -> egui::Rect {
 fn home_and_the_links_sit_in_a_rail_left_of_the_content_at_desktop_width() {
     let h = harness();
     let hint = rect(&h, DROP_HINT);
-    let title = rect(&h, "PhotoCraft");
+    let title = rect(&h, "PhotoPOOP");
     for label in ["Home", "Learn", "Website", "Discord", "GitHub"] {
         let link = rect(&h, label);
         assert!(link.right() <= hint.left(), "{label} {link:?} must be in the rail left of the drop hint {hint:?}");

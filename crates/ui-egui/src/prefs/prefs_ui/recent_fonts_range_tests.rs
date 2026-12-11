@@ -24,7 +24,7 @@ fn window(language: &'static str) -> H {
     PhotocraftApp::setup_context(&ctx, Default::default());
     let (i18n, _) = I18n::new(&[], &["en"]);
     i18n.set_format(Format::from_tag(language));
-    let host = Host::builder(AppInfo { id: "photocraft", name: "PhotoCraft", version: "test" }).i18n(Arc::new(i18n)).build();
+    let host = Host::builder(AppInfo { id: "photocraft", name: "PhotoPOOP", version: "test" }).i18n(Arc::new(i18n)).build();
     set_input(&ctx, FrameInput::new(RootEnv::default()).host(Arc::new(host)));
     app.run("prefs.set", json!({"path": "interface.language", "value": language})).unwrap();
     open_preferences(&mut app, "type");

@@ -26,7 +26,7 @@ SPEC.loader.exec_module(PLIST)
 COMMIT = "b" * 40
 VERSION = "0.23.1-nightly.20261123.4567.1.g" + COMMIT[:12]
 ASSET = f"photocraft-{VERSION}-macos-aarch64-nightly.zip"
-APP = "PhotoCraft Nightly.app"
+APP = "PhotoPOOP Nightly.app"
 APP_NOTICES = ("README.md", "LICENSE-MIT", "LICENSE-APACHE", "NOTICE", "ATTRIBUTION.md")
 OPTIONAL_NOTICES = ("LICENSE", "COPYRIGHT")
 TEAM = "ABCDE12345"
@@ -167,7 +167,7 @@ class Fixture:
         (app / "Contents/MacOS").mkdir(parents=True)
         (app / "Contents/Resources").mkdir()
         exe = app / "Contents/MacOS/PhotoCraft"
-        exe.write_text(gui or f"#!/bin/sh\ntouch {self.ran}\necho 'PhotoCraft {version} (nightly-v1)'\n")
+        exe.write_text(gui or f"#!/bin/sh\ntouch {self.ran}\necho 'PhotoPOOP {version} (nightly-v1)'\n")
         exe.chmod(0o755)
         (app / "Contents/Resources/photocraft-nightly.icns").write_bytes(b"generated icon")
         rendered = PLIST.render((HERE / "Info.plist.in").read_bytes(), version, COMMIT)
@@ -220,7 +220,7 @@ class Fixture:
             '#!/bin/sh\nset -eu\n'
             'gui="$CARGO_TARGET_DIR/aarch64-apple-darwin/release/photocraft"\n'
             'mkdir -p "$(dirname "$gui")"\n'
-            "printf \"#!/bin/sh\\necho 'PhotoCraft %s (nightly-v1)'\\n\" \"$PHOTOCRAFT_VERSION\" >\"$gui\"\n",
+            "printf \"#!/bin/sh\\necho 'PhotoPOOP %s (nightly-v1)'\\n\" \"$PHOTOCRAFT_VERSION\" >\"$gui\"\n",
         )
         result = self.run(checkout / "packaging/macos/nightly.sh", "--arch", "aarch64", **dict.fromkeys(SECRETS),
                           DIST=str(self.dist), CARGO_TARGET_DIR=str(self.root / "target"), CRAFT_FONTS_DIR=str(fonts),
@@ -408,14 +408,14 @@ class Verify(unittest.TestCase):
         return self.f.run("nightly-verify.sh", "--input", self.f.input, *args, **{name: None for name in SECRETS}, **env)
 
     def test_asks_the_gui_its_version_with_an_empty_environment(self):
-        self.f.bundle(gui=f"#!/bin/sh\n[ -z \"$INHERITED\" ] || exit 9\necho 'PhotoCraft {VERSION} (nightly-v1)'\n")
+        self.f.bundle(gui=f"#!/bin/sh\n[ -z \"$INHERITED\" ] || exit 9\necho 'PhotoPOOP {VERSION} (nightly-v1)'\n")
         result = self.verify("--expect", "unsigned", INHERITED="generated")
         self.assertEqual(result.returncode, 0, result.stdout)
-        self.f.bundle(gui="#!/bin/sh\necho 'PhotoCraft 0.23.1 (stable)'\n")
+        self.f.bundle(gui="#!/bin/sh\necho 'PhotoPOOP 0.23.1 (stable)'\n")
         self.assertNotEqual(self.verify("--expect", "unsigned").returncode, 0)
 
     def test_the_launcher_profile_form_must_answer_promptly_and_cleanly(self):
-        answer = f"echo 'PhotoCraft {VERSION} (nightly-v1)'"
+        answer = f"echo 'PhotoPOOP {VERSION} (nightly-v1)'"
         # The shared producer smoke's exact form, with a fresh profile directory.
         exact = ('#!/bin/sh\nif [ "$1" = --launch-profile ]; then\n'
                  '  [ "$#" = 5 ] && [ "$2" = nightly-v1 ] && [ "$3" = --profile-root ] && [ -d "$4" ] && [ "$5" = --version ] || exit 7\n'

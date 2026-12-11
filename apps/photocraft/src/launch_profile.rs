@@ -51,8 +51,10 @@ fn extra_install_roots(env: impl Fn(&str) -> Option<OsString>) -> Vec<PathBuf> {
     }
     #[cfg(target_os = "macos")]
     {
+        roots.push(PathBuf::from("/Applications/PhotoPOOP.app"));
         roots.push(PathBuf::from("/Applications/PhotoCraft.app"));
         if let Some(home) = absolute("HOME") {
+            roots.push(home.join("Applications/PhotoPOOP.app"));
             roots.push(home.join("Applications/PhotoCraft.app"));
             roots.push(home.join("Library/Preferences/ai.storyteller.photocraft.plist"));
             roots.push(home.join("Library/Saved Application State/ai.storyteller.photocraft.savedState"));
@@ -64,7 +66,7 @@ fn extra_install_roots(env: impl Fn(&str) -> Option<OsString>) -> Vec<PathBuf> {
 pub fn profile_spec_with_extra(extra_forbidden_roots: Vec<PathBuf>) -> craft_nightly::AppProfileSpec {
     craft_nightly::AppProfileSpec {
         app_id: APP_ID,
-        display_name: "PhotoCraft",
+        display_name: "PhotoPOOP",
         stable_dir_names: STABLE_DIR_NAMES,
         stable_package_id: "ai.storyteller.photocraft",
         nightly_package_id: "ai.storyteller.photocraft.nightly",
