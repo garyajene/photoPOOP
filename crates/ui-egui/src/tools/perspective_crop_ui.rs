@@ -134,7 +134,7 @@ pub(crate) fn ask_before_close(app: &mut PhotocraftApp, id: &str, params: &Value
     }
     let Some(doc) = app.session.active().map(|st| st.doc.id.0) else { return false };
     let prompt = StandardPrompt::custom(tl!("Crop the image before closing?").to_owned())
-        .title(tl!("PhotoCraft").to_owned())
+        .title(tl!("PhotoPOOP").to_owned())
         .button(PromptChoice::Proceed, tl!("Crop").to_owned())
         .button(PromptChoice::Alternate, tl!("Don't Crop").to_owned())
         .button(PromptChoice::Cancel, tl!("Cancel").to_owned())

@@ -106,7 +106,7 @@ pub(crate) fn shown(app: &PhotocraftApp, ctx: &egui::Context) -> Vec<(String, Ve
 /// fall back to, so the clipboard may hold an image all the same. Say so, and give the command
 /// that starts this install under XWayland, where the X11 clipboard works, when there is one.
 pub fn clipboard_unreadable(app: &mut PhotocraftApp) {
-    app.ui.status = tl!("Nothing to paste: PhotoCraft can't read the system clipboard here").into();
+    app.ui.status = tl!("Nothing to paste: PhotoPOOP can't read the system clipboard here").into();
     app.ui.status_error = false;
     if shown_titled(app, CLIPBOARD_UNREADABLE) {
         return;

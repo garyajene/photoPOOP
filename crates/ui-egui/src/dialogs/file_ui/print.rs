@@ -250,7 +250,7 @@ fn sections(fields: &DialogFields, document_profile: Option<Label>) -> Vec<Print
                     choice(
                         &[
                             (printer_manages, tl!("Printer Manages Colors")),
-                            (photocraft_manages, tl!("PhotoCraft Manages Colors")),
+                            (photocraft_manages, tl!("PhotoPOOP Manages Colors")),
                             ("noColorManagement", tl!("No Color Management")),
                         ],
                         printer_manages,

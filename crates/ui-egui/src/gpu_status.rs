@@ -153,7 +153,7 @@ fn recover_after_panic(app: &mut PhotocraftApp, ctx: &egui::Context) {
             if app.gpu_panic_attempts == 1 {
                 crate::notices::error(
                     app,
-                    tl!("PhotoCraft could not save your unsaved work for recovery after a graphics error; save it yourself.").to_string(),
+                    tl!("PhotoPOOP could not save your unsaved work for recovery after a graphics error; save it yourself.").to_string(),
                 );
             }
             if app.gpu_panic_attempts >= PANIC_RECOVERY_ATTEMPTS {
@@ -283,7 +283,7 @@ struct GpuFallback;
 fn prompt(app: &PhotocraftApp, reason: &str) -> StandardPrompt {
     let mut prompt = StandardPrompt::custom(tl!("GPU acceleration could not continue. Your documents are unchanged.").to_string())
         .title(tl!("Switched to CPU rendering").to_string())
-        .paragraph(tl!("PhotoCraft is using the CPU image compositor. The window may still use your graphics adapter.").to_string())
+        .paragraph(tl!("PhotoPOOP is using the CPU image compositor. The window may still use your graphics adapter.").to_string())
         .details(tl!("Details").to_string(), reason.to_owned())
         .button(PromptChoice::Proceed, tl!("Keep Using CPU").to_string())
         .escape(PromptChoice::Proceed)

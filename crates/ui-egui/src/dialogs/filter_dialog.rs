@@ -724,7 +724,7 @@ fn builder(
             .previews(preview)
             // Alt keeps Rotate Canvas's and Auto-Align's Cancel a Cancel, as in the reference application (#14462, #14196).
             .alt_resets(key != super::rotate_canvas_ui::COMMAND && key != super::auto_align_ui::COMMAND)
-            .alert_title(tl!("PhotoCraft"));
+            .alert_title(tl!("PhotoPOOP"));
         if key == "edit.definePattern" {
             dialog = dialog.shaped(|dialog| dialog.button_place(craft::ui::dialog::ButtonPlace::Side));
         }

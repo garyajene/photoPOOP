@@ -130,7 +130,7 @@ fn a_color_row_opens_the_color_picker_as_a_child_and_its_ok_answers_the_row() {
 
 #[test]
 fn the_one_time_move_stores_owned_dialog_values_once_and_leaves_engine_read_keys() {
-    let host = Host::builder(AppInfo { id: "photocraft", name: "PhotoCraft", version: "0" }).settings(Arc::new(MemorySections::default())).build();
+    let host = Host::builder(AppInfo { id: "photocraft", name: "PhotoPOOP", version: "0" }).settings(Arc::new(MemorySections::default())).build();
     let mut prefs = photocraft_engine::prefs::Preferences::default();
     let dialogs = &mut prefs.dialogs;
     // Generic: the old key under `photocraft.`, nulls dropped.
@@ -172,7 +172,7 @@ fn the_one_time_move_stores_owned_dialog_values_once_and_leaves_engine_read_keys
 /// gets them only while it has none (#14254).
 #[test]
 fn the_move_keeps_the_content_aware_fill_settings_and_never_replaces_the_workspaces() {
-    let host = Host::builder(AppInfo { id: "photocraft", name: "PhotoCraft", version: "0" }).settings(Arc::new(MemorySections::default())).build();
+    let host = Host::builder(AppInfo { id: "photocraft", name: "PhotoPOOP", version: "0" }).settings(Arc::new(MemorySections::default())).build();
     let key = photocraft_engine::atn_cmds::CAF_WORKSPACE_PREFS;
     let workspace = Remembered::<toml::Table>::new(params::memory_scope(key));
     let output = |table: Option<toml::Table>| table.and_then(|t| t.get("output").cloned());

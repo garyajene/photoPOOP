@@ -29,7 +29,7 @@ fn rig() -> (Fixture, App) {
     let shown = Rc::clone(&app);
     let (i18n, _) = I18n::new(&[], &["en"]);
     i18n.set_region(&Region::from_tag("en-US"), Digits::Latin);
-    let host = Host::builder(AppInfo { id: "photocraft-ratio-range-test", name: "PhotoCraft", version: "0" }).i18n(Arc::new(i18n)).build();
+    let host = Host::builder(AppInfo { id: "photocraft-ratio-range-test", name: "PhotoPOOP", version: "0" }).i18n(Arc::new(i18n)).build();
     let mut f = Fixture::new(move |ui| {
         crate::i18n::with_language(crate::i18n::Lang::EN, || {
             let mut app = shown.borrow_mut();

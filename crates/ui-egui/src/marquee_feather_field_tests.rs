@@ -30,7 +30,7 @@ fn rig(locale: &str, tool: Tool) -> (Fixture, App) {
     // Each fixture owns its format; changing a process-global app catalog would race other tests.
     let (i18n, _) = I18n::new(&[], &["en"]);
     i18n.set_region(&Region::from_tag(locale), Digits::Latin);
-    let host = Host::builder(AppInfo { id: "photocraft-feather-test", name: "PhotoCraft", version: "0" }).i18n(Arc::new(i18n)).build();
+    let host = Host::builder(AppInfo { id: "photocraft-feather-test", name: "PhotoPOOP", version: "0" }).i18n(Arc::new(i18n)).build();
     let mut f = Fixture::new(move |ui| {
         crate::i18n::with_language(crate::i18n::Lang::EN, || {
             let mut app = shown.borrow_mut();

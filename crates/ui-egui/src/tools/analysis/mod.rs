@@ -256,7 +256,7 @@ fn no_data_points_alert(app: &mut PhotocraftApp, error: &str) {
     };
     let message = crate::i18n::fmt(tl!("There are no measurement data points currently enabled for the {source}."), &[("source", name)]);
     let prompt = StandardPrompt::custom(message)
-        .title(tl!("PhotoCraft"))
+        .title(tl!("PhotoPOOP"))
         .paragraph(tl!("Data points must be set before measurements can be recorded."))
         .icon(craft::behavior::IconId::new("warning"))
         .button(PromptChoice::Proceed, tl!("OK"))

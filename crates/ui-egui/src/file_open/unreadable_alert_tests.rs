@@ -156,7 +156,7 @@ fn several_failed_files_each_get_one_alert_and_valid_files_still_open() {
     assert!(app.framework.dialogs.take_keyed::<OpenFailureAlert>().is_none(), "the consumer drains both instance-bound acknowledgements");
 
     // The per-file consumer owns only its wrapper, even though a plain alert also answers ().
-    let plain = app.framework.dialogs.open(HostedAlert::new(Alert::new("PhotoCraft", "unrelated alert")));
+    let plain = app.framework.dialogs.open(HostedAlert::new(Alert::new("PhotoPOOP", "unrelated alert")));
     assert!(app.framework.dialogs.confirm_by_id(&app_ctx, plain));
     take_open_alerts(&mut app, &app_ctx);
     assert!(matches!(app.framework.dialogs.take::<HostedAlert>(), Some(DialogResult::Ok(()))));

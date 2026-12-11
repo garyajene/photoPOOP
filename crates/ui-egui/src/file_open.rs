@@ -454,7 +454,7 @@ impl PhotocraftApp {
         self.ui.status = msg.clone();
         self.ui.status_error = true;
         let id = crate::jobs_ui::open_failure_id(self);
-        self.framework.dialogs.open(OpenFailureAlert { id, alert: HostedAlert::new(Alert::new("PhotoCraft", msg)) });
+        self.framework.dialogs.open(OpenFailureAlert { id, alert: HostedAlert::new(Alert::new("PhotoPOOP", msg)) });
     }
 
     /// Show "Couldn't place <name>: <error>" as an error (status bar + notice).

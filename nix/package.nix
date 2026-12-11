@@ -135,10 +135,10 @@ rustPlatform.buildRustPackage {
     done
   ''
   + lib.optionalString stdenv.hostPlatform.isDarwin ''
-    app=$out/Applications/PhotoCraft.app/Contents
+    app=$out/Applications/PhotoPOOP.app/Contents
     mkdir -p "$app/MacOS" "$app/Resources"
     mv $out/bin/photocraft "$app/MacOS/PhotoCraft"
-    ln -s ../Applications/PhotoCraft.app/Contents/MacOS/PhotoCraft $out/bin/photocraft
+    ln -s ../Applications/PhotoPOOP.app/Contents/MacOS/PhotoCraft $out/bin/photocraft
     cp assets/app-icon/photocraft.icns "$app/Resources/PhotoCraft.icns"
     substitute packaging/macos/Info.plist.in "$app/Info.plist" \
       --subst-var-by VERSION ${version} --subst-var-by SHORT_VERSION ${lib.head (lib.splitString "-" version)} \

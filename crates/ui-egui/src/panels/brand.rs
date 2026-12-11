@@ -1,4 +1,4 @@
-//! The PhotoCraft brand mark at the left of the title bar: the app icon (the kitsune,
+//! The PhotoPOOP brand mark at the left of the title bar: the app icon (the supplied artwork,
 //! `assets/app-icon/`, see its README), where Photoshop shows its "Ps" tile. The PNG carries the
 //! icon's rounded corners; the framework `Picture` stores the decoded image once and draws it at the
 //! title bar's icon size.
