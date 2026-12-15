@@ -88,13 +88,25 @@ impl Uploads {
             .body_mut()
             .read_json()
             .map_err(transport_error)?;
-        let id = file["id"].as_str().filter(|id| valid_id(id)).ok_or("Replicate returned an invalid upload ID.")?;
-        self.ids.push(id.into());
-        file["urls"]["get"]
-            .as_str()
-            .filter(|url| url.starts_with("https://api.replicate.com/v1/files/") || output_url(&json!(url)).is_some())
-            .map(str::to_owned)
-            .ok_or_else(|| "Replicate returned an invalid upload URL.".into())
+        self.register(&file)
+    }
+
+    fn register(&mut self, file: &Value) -> Result<String, String> {
+        // files.create returns urls.get for prediction inputs. Only DELETE needs an ID.
+        if let Some(id) = file["id"].as_str().filter(|id| valid_id(id)) {
+            self.ids.push(id.into());
+        }
+        let url = file["urls"]["get"].as_str().ok_or("Replicate returned no upload URL.")?;
+        let invalid = "Replicate returned an invalid upload URL.";
+        let uri = url.parse::<ureq::http::Uri>().map_err(|_| invalid)?;
+        let authority = uri.authority().ok_or(invalid)?.as_str();
+        let path = uri.path();
+        let api_file = authority == "api.replicate.com" && path.strip_prefix("/v1/files/").is_some_and(|id| !id.is_empty() && !id.contains('/'));
+        let delivery = (authority == "replicate.delivery" || authority.ends_with(".replicate.delivery")) && path.len() > 1;
+        if uri.scheme_str() != Some("https") || authority.contains('@') || path.split('/').any(|part| matches!(part, "." | "..")) || !(api_file || delivery) {
+            return Err(invalid.into());
+        }
+        Ok(url.to_owned())
     }
 }
 
@@ -184,6 +196,51 @@ fn predict(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn file_response_uses_get_url_and_tracks_safe_cleanup_ids() {
+        let mut uploads = Uploads::default();
+        let id = "cneqzikepnug6xezperrr4z55o";
+        let url = format!("{API}/v1/files/{id}");
+        let file = json!({"id":id,"content_type":"image/png","size":69420,"urls":{"get":url}});
+        assert_eq!(uploads.register(&file).unwrap(), url);
+        let signed = "https://pbxt.replicate.delivery/input.png?signature=abc";
+        for id in [Value::Null, json!("file:opaque"), json!("../other")] {
+            assert_eq!(uploads.register(&json!({"id":id,"urls":{"get":signed}})).unwrap(), signed);
+        }
+        assert_eq!(uploads.ids, [id]);
+    }
+
+    #[test]
+    fn upload_rejects_missing_or_untrusted_file_urls() {
+        let mut uploads = Uploads::default();
+        for url in [
+            "",
+            "http://replicate.delivery/a",
+            "https://api.replicate.com/v1/files/",
+            "https://replicate.delivery.example.org/a",
+            "https://api.replicate.com/v1/files/../other",
+        ] {
+            assert!(uploads.register(&json!({"urls":{"get":url}})).is_err());
+        }
+        assert!(uploads.register(&json!({"id":"cleanup"})).is_err());
+        assert_eq!(uploads.ids, ["cleanup"]);
+    }
+
+    #[test]
+    fn both_image_tools_use_uploaded_urls_without_ids() {
+        let mut uploads = Uploads::default();
+        let mut upload = |bytes: Vec<u8>| {
+            let url = format!("{API}/v1/files/{}", bytes[0]);
+            uploads.register(&json!({"urls":{"get":url}}))
+        };
+        let (_, fill) = Generation::Fill { prompt: String::new(), image: vec![1], mask: vec![2] }.prediction(&mut upload).unwrap();
+        let (_, fitting) = Generation::TryOn { person: vec![3], garment: vec![4] }.prediction(upload).unwrap();
+        assert_eq!(fill["input"]["image"], format!("{API}/v1/files/1"));
+        assert_eq!(fill["input"]["mask"], format!("{API}/v1/files/2"));
+        assert_eq!(fitting["input"]["person_image"], format!("{API}/v1/files/3"));
+        assert_eq!(fitting["input"]["garment_images"][0], format!("{API}/v1/files/4"));
+    }
 
     #[test]
     fn model_requests_match_verified_schemas() {
