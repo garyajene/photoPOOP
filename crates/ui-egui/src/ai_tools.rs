@@ -81,6 +81,7 @@ pub(crate) struct State {
     position: Option<egui::Pos2>,
     prompt: String,
     size: (u32, u32),
+    needs_key: bool,
     token_entry: String,
     person: Option<Preview>,
     garment: Option<Preview>,
@@ -98,6 +99,7 @@ impl Default for State {
             position: None,
             prompt: String::new(),
             size: (1024, 1024),
+            needs_key: false,
             token_entry: String::new(),
             person: None,
             garment: None,
@@ -131,6 +133,7 @@ impl State {
             self.tool = Some(tool);
             self.result = None;
             self.message = None;
+            self.needs_key = false;
             self.token_entry.clear();
         }
     }
@@ -141,6 +144,11 @@ impl State {
                 match job.rx.try_recv() {
                     Ok(Event::Progress(status)) => job.status = status,
                     Ok(Event::Done(result)) => {
+                        if job.cancel.load(Ordering::Relaxed) {
+                            self.job = None;
+                            self.message = Some("Generation cancelled.".into());
+                            break;
+                        }
                         self.job = None;
                         match result {
                             Ok((image, doc)) => self.result = Some((Preview::new(ctx, "AI result", image), doc)),
@@ -162,7 +170,21 @@ impl State {
 
 pub(crate) fn show(app: &mut PhotocraftApp, ctx: &Context, home: bool) {
     let mut state = std::mem::take(&mut app.ai_tools);
+    let was_running = state.job.is_some();
     state.poll(ctx);
+    if was_running && state.job.is_none() && state.tool == Some(Tool::Fill) {
+        if let Some((preview, Some(id))) = &state.result {
+            if app.session.active().is_some_and(|doc| doc.doc.id == *id && doc.doc.size == Size::new(preview.pixels.width(), preview.pixels.height())) {
+                match insert(&mut app.session, &preview.pixels, "Generative Fill", false) {
+                    Ok(()) => {
+                        state.result = None;
+                        state.message = Some("Fill added as a new layer.".into());
+                    }
+                    Err(error) => state.message = Some(error),
+                }
+            }
+        }
+    }
     if !home && state.visible && app.session.active().is_some() && !app.dialog_open() {
         let canvas = app.last_canvas_rect.intersect(ctx.content_rect());
         let start = egui::pos2((canvas.center().x - 195.0).max(canvas.left()), (canvas.bottom() - 46.0).max(canvas.top()));
@@ -233,6 +255,7 @@ fn dialog(app: &mut PhotocraftApp, state: &mut State, tool: Tool, ui: &mut egui:
         });
         return;
     }
+    let ready = tool != Tool::Fill || app.session.active().is_some_and(|doc| doc.doc.selection.is_some());
     if tool == Tool::TryOn {
         ui.columns(2, |cols| {
             cols[0].label(tl!("Person image"));
@@ -263,7 +286,7 @@ fn dialog(app: &mut PhotocraftApp, state: &mut State, tool: Tool, ui: &mut egui:
             state.garment_drop = Some(garment.response.rect);
         });
     } else {
-        if tool == Tool::Fill {
+        if !ready {
             ui.label(tl!("Select an area on the canvas to fill."));
         }
         let label = ui.label(tl!("Prompt"));
@@ -282,8 +305,17 @@ fn dialog(app: &mut PhotocraftApp, state: &mut State, tool: Tool, ui: &mut egui:
             });
         }
     }
-    ui.label(tl!("Generation sends the supplied images or prompt to Replicate."));
-    if ui.button(tl!("Generate")).clicked() {
+    if tool == Tool::Fill {
+        ui.label(tl!("The visible image, selection and prompt are sent for cloud processing."));
+        if state.needs_key {
+            let label = ui.label(tl!("API key for Generative Fill"));
+            ui.add(egui::TextEdit::singleline(&mut state.token_entry).password(true)).labelled_by(label.id);
+        }
+    } else {
+        ui.label(tl!("Generation sends the supplied images or prompt to Replicate."));
+    }
+    let button = if state.needs_key { tl!("Save key and generate") } else { tl!("Generate") };
+    if ui.add_enabled(ready, egui::Button::new(button)).clicked() {
         let input = match tool {
             Tool::Fill => app
                 .session
@@ -301,7 +333,23 @@ fn dialog(app: &mut PhotocraftApp, state: &mut State, tool: Tool, ui: &mut egui:
             Tool::Image => Ok(Inputs::Image { prompt: state.prompt.trim().into(), size: state.size }),
             Tool::Config => return,
         };
-        match input.and_then(|input| keychain_get().map(|token| (input, token))) {
+        match input.and_then(|input| {
+            let token = if tool != Tool::Fill {
+                keychain_get()?
+            } else if state.needs_key {
+                let token = state.token_entry.trim().to_owned();
+                keychain_save(&token)?;
+                state.token_entry.clear();
+                state.needs_key = false;
+                token
+            } else {
+                fill_token().map_err(|error| {
+                    state.needs_key = cfg!(target_os = "macos");
+                    error
+                })?
+            };
+            Ok((input, token))
+        }) {
             Ok((input, token)) => {
                 state.result = None;
                 state.message = None;
@@ -358,6 +406,22 @@ fn start(input: Inputs, token: String, ctx: Context) -> Job {
 fn notify(tx: &Sender<Event>, ctx: &Context, event: Event) {
     let _ = tx.send(event);
     ctx.request_repaint();
+}
+
+fn fill_token() -> Result<String, &'static str> {
+    if let Ok(value) = std::env::var("REPLICATE_API_TOKEN") {
+        let token = value.trim();
+        if !token.is_empty() {
+            return Ok(token.to_owned());
+        }
+    }
+    keychain_get().map_err(|_| {
+        if cfg!(target_os = "macos") {
+            "No saved key could be read. Enter your API key below to save it on this Mac."
+        } else {
+            "Set REPLICATE_API_TOKEN before launching the editor."
+        }
+    })
 }
 
 fn config(state: &mut State, ui: &mut egui::Ui) {
