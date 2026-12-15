@@ -236,6 +236,10 @@ pub(crate) fn show(app: &mut PhotocraftApp, ctx: &Context, home: bool) {
     app.ai_tools = state;
 }
 
+fn fill_source(session: &photocraft_engine::Session) -> Option<&Arc<Document>> {
+    session.active().map(|active| &active.doc).filter(|doc| doc.selection.is_some())
+}
+
 fn dialog(app: &mut PhotocraftApp, state: &mut State, tool: Tool, ui: &mut egui::Ui) {
     if let Some(text) = &state.message {
         ui.label(text);
@@ -255,7 +259,8 @@ fn dialog(app: &mut PhotocraftApp, state: &mut State, tool: Tool, ui: &mut egui:
         });
         return;
     }
-    let ready = tool != Tool::Fill || app.session.active().is_some_and(|doc| doc.doc.selection.is_some());
+    let selected = fill_source(&app.session);
+    let ready = tool != Tool::Fill || selected.is_some();
     if tool == Tool::TryOn {
         ui.columns(2, |cols| {
             cols[0].label(tl!("Person image"));
@@ -286,7 +291,9 @@ fn dialog(app: &mut PhotocraftApp, state: &mut State, tool: Tool, ui: &mut egui:
             state.garment_drop = Some(garment.response.rect);
         });
     } else {
-        if !ready {
+        if tool == Tool::Fill && ready {
+            ui.label(tl!("Using the current selection."));
+        } else if !ready {
             ui.label(tl!("Select an area on the canvas to fill."));
         }
         let label = ui.label(tl!("Prompt"));
@@ -317,12 +324,9 @@ fn dialog(app: &mut PhotocraftApp, state: &mut State, tool: Tool, ui: &mut egui:
     let button = if state.needs_key { tl!("Save key and generate") } else { tl!("Generate") };
     if ui.add_enabled(ready, egui::Button::new(button)).clicked() {
         let input = match tool {
-            Tool::Fill => app
-                .session
-                .active()
-                .filter(|doc| doc.doc.selection.is_some())
-                .map(|doc| Inputs::Fill { document: doc.doc.clone(), prompt: state.prompt.trim().into() })
-                .ok_or("Select an area before generating a fill."),
+            Tool::Fill => {
+                selected.map(|doc| Inputs::Fill { document: doc.clone(), prompt: state.prompt.trim().into() }).ok_or("Select an area before generating a fill.")
+            }
             Tool::TryOn => state
                 .person
                 .as_ref()
@@ -622,6 +626,24 @@ fn insert(session: &mut photocraft_engine::Session, pixels: &RgbaImage, name: &s
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fill_recognizes_a_preexisting_selection_and_follows_deselection() {
+        let mut session = photocraft_engine::Session::new();
+        let mut doc = Document::new("Selected", Size::new(2, 1), ColorMode::Rgb, SampleType::U8);
+        let mut mask = Surface::new(PixelFormat::GRAY8);
+        mask.write_interleaved(doc.bounds(), &[0, 255]);
+        doc.selection = Some(mask);
+        session.add_document(doc, None);
+        assert!(fill_source(&session).is_some());
+        session
+            .edit("Deselect", |doc, _| {
+                doc.selection = None;
+                Ok(())
+            })
+            .expect("deselect");
+        assert!(fill_source(&session).is_none());
+    }
 
     #[test]
     fn fill_inserts_an_undoable_layer_without_changing_unselected_pixels() {
