@@ -70,7 +70,7 @@ enum Event {
 }
 
 enum Inputs {
-    Fill { document: Arc<Document>, prompt: String },
+    Fill { document: Arc<Document> },
     TryOn { person: RgbaImage, garment: RgbaImage },
     Image { prompt: String, size: (u32, u32) },
 }
@@ -292,14 +292,14 @@ fn dialog(app: &mut PhotocraftApp, state: &mut State, tool: Tool, ui: &mut egui:
         });
     } else {
         if tool == Tool::Fill && ready {
-            ui.label(tl!("Using the current selection."));
+            ui.label(tl!("LaMa will remove the selected object and reconstruct the background."));
         } else if !ready {
-            ui.label(tl!("Select an area on the canvas to fill."));
+            ui.label(tl!("Select an area on the canvas to remove."));
         }
-        let label = ui.label(tl!("Prompt"));
-        ui.add(egui::TextEdit::multiline(&mut state.prompt).desired_width(f32::INFINITY).desired_rows(3).hint_text(tl!("Describe the image you want")))
-            .labelled_by(label.id);
         if tool == Tool::Image {
+            let label = ui.label(tl!("Prompt"));
+            ui.add(egui::TextEdit::multiline(&mut state.prompt).desired_width(f32::INFINITY).desired_rows(3).hint_text(tl!("Describe the image you want")))
+                .labelled_by(label.id);
             egui::ComboBox::from_label(tl!("Dimensions and aspect ratio")).selected_text(format!("{} × {}", state.size.0, state.size.1)).show_ui(ui, |ui| {
                 for (label, size) in [
                     ("1:1 · 1024 × 1024", (1024, 1024)),
@@ -313,7 +313,7 @@ fn dialog(app: &mut PhotocraftApp, state: &mut State, tool: Tool, ui: &mut egui:
         }
     }
     if tool == Tool::Fill {
-        ui.label(tl!("The visible image, selection and prompt are sent for cloud processing."));
+        ui.label(tl!("The visible image and selection are sent for cloud processing."));
         if state.needs_key {
             let label = ui.label(tl!("API key for Generative Fill"));
             ui.add(egui::TextEdit::singleline(&mut state.token_entry).password(true)).labelled_by(label.id);
@@ -324,9 +324,7 @@ fn dialog(app: &mut PhotocraftApp, state: &mut State, tool: Tool, ui: &mut egui:
     let button = if state.needs_key { tl!("Save key and generate") } else { tl!("Generate") };
     if ui.add_enabled(ready, egui::Button::new(button)).clicked() {
         let input = match tool {
-            Tool::Fill => {
-                selected.map(|doc| Inputs::Fill { document: doc.clone(), prompt: state.prompt.trim().into() }).ok_or("Select an area before generating a fill.")
-            }
+            Tool::Fill => selected.map(|doc| Inputs::Fill { document: doc.clone() }).ok_or("Select an area before generating a fill."),
             Tool::TryOn => state
                 .person
                 .as_ref()
@@ -550,7 +548,7 @@ fn encode_png(image: DynamicImage) -> Result<Vec<u8>, String> {
 fn run(input: Inputs, token: &str, cancel: &AtomicBool, progress: impl Fn(&'static str)) -> Result<Generated, String> {
     let mut target = None;
     let request = match input {
-        Inputs::Fill { document, prompt } => {
+        Inputs::Fill { document } => {
             let selection = document.selection.as_ref().ok_or("The document has no selection.")?;
             let pixels = composite(&document)?;
             let coverage = selection.convert(PixelFormat::GRAY8).read_region(document.bounds());
@@ -559,14 +557,9 @@ fn run(input: Inputs, token: &str, cancel: &AtomicBool, progress: impl Fn(&'stat
             if mask.as_raw().iter().all(|&alpha| alpha == 0) {
                 return Err("Select a nonempty area before generating a fill.".into());
             }
-            let (width, height) = fit_inpaint(pixels.width(), pixels.height());
-            let (x, y) = ((512 - width) / 2, (512 - height) / 2);
-            let mut image = RgbaImage::from_pixel(512, 512, image::Rgba([0, 0, 0, 255]));
-            let mut model_mask = GrayImage::new(512, 512);
-            image::imageops::replace(&mut image, &image::imageops::resize(&pixels, width, height, FilterType::Triangle), x.into(), y.into());
-            image::imageops::replace(&mut model_mask, &image::imageops::resize(&mask, width, height, FilterType::Triangle), x.into(), y.into());
-            target = Some((document.id, mask, (x, y, width, height)));
-            Generation::Fill { prompt, image: encode_png(image.into())?, mask: encode_png(model_mask.into())? }
+            let model_mask = removal_mask(&mask);
+            target = Some((document.id, mask));
+            Generation::Removal { image: encode_png(pixels.into())?, mask: encode_png(model_mask.into())? }
         }
         Inputs::TryOn { person, garment } => {
             let person = DynamicImage::ImageRgba8(person).resize(1536, 1536, FilterType::Triangle);
@@ -581,18 +574,14 @@ fn run(input: Inputs, token: &str, cancel: &AtomicBool, progress: impl Fn(&'stat
     }
     let pixels = read_image(&bytes)?;
     Ok(match target {
-        Some((id, mask, (x, y, width, height))) => {
-            let model_result = image::imageops::resize(&pixels, 512, 512, FilterType::Triangle);
-            let cropped = image::imageops::crop_imm(&model_result, x, y, width, height).to_image();
-            (mask_fill(&cropped, &mask), Some(id))
-        }
+        Some((id, mask)) => (mask_fill(&pixels, &mask), Some(id)),
         None => (pixels, None),
     })
 }
 
-fn fit_inpaint(width: u32, height: u32) -> (u32, u32) {
-    let longest = width.max(height);
-    ((width * 512 / longest).max(1), (height * 512 / longest).max(1))
+// LaMa requires binary coverage. Keep the original alpha for layer compositing.
+fn removal_mask(mask: &GrayImage) -> GrayImage {
+    GrayImage::from_fn(mask.width(), mask.height(), |x, y| image::Luma([if mask.get_pixel(x, y)[0] > 0 { 255 } else { 0 }]))
 }
 
 fn mask_fill(pixels: &RgbaImage, mask: &GrayImage) -> RgbaImage {
@@ -635,7 +624,7 @@ mod tests {
         mask.write_interleaved(doc.bounds(), &[0, 255]);
         doc.selection = Some(mask);
         session.add_document(doc, None);
-        assert!(fill_source(&session).is_some());
+        assert!(Arc::ptr_eq(fill_source(&session).unwrap(), &session.active().unwrap().doc));
         session
             .edit("Deselect", |doc, _| {
                 doc.selection = None;
@@ -655,7 +644,7 @@ mod tests {
         session.add_document(doc, None);
         let current_pixels = |s: &photocraft_engine::Session| composite(&s.active().expect("active document").doc).expect("composite").into_raw();
         let before = current_pixels(&session);
-        let pixels = RgbaImage::from_pixel(2, 1, image::Rgba([200, 210, 220, 255]));
+        let pixels = RgbaImage::from_pixel(4, 2, image::Rgba([200, 210, 220, 255]));
         let mask = GrayImage::from_raw(2, 1, vec![0, 255]).expect("fixture dimensions");
         insert(&mut session, &mask_fill(&pixels, &mask), "Generative Fill", false).expect("insert layer");
         assert_eq!(session.active().expect("active document").doc.layers.len(), 2);
@@ -669,10 +658,22 @@ mod tests {
     }
 
     #[test]
-    fn inpaint_preserves_input_aspect_ratio() {
-        assert_eq!(fit_inpaint(2000, 1000), (512, 256));
-        assert_eq!(fit_inpaint(1000, 2000), (256, 512));
-        assert_eq!(fit_inpaint(1, 4096), (1, 512));
+    fn removal_preserves_canvas_dimensions_and_marks_selected_pixels_white() {
+        for (w, h) in [(2000, 1000), (1000, 2000), (1, 4096)] {
+            let mut mask = GrayImage::new(w, h);
+            mask.put_pixel(w - 1, h - 1, image::Luma([64]));
+            let binary = removal_mask(&mask);
+            assert_eq!(binary.dimensions(), mask.dimensions());
+            assert_eq!(binary.get_pixel(0, 0)[0], 0);
+            assert_eq!(binary.get_pixel(w - 1, h - 1)[0], 255);
+        }
+    }
+
+    #[test]
+    fn fill_requires_selection_before_network_access() {
+        let document = Arc::new(Document::new("Empty", Size::new(2, 1), ColorMode::Rgb, SampleType::U8));
+        let result = run(Inputs::Fill { document }, "", &AtomicBool::new(false), |_| {});
+        assert!(matches!(result, Err(message) if message.contains("selection")));
     }
 
     #[test]
