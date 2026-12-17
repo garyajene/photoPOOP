@@ -8,11 +8,12 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 const API: &str = "https://api.replicate.com";
-const INPAINT: &str = "95b7223104132402a9ae91cc677285bc5eb997834bd2349fa486f53910fd68b3";
+// dpakkk/image-object-removal
+const LAMA_VERSION: &str = "40e67426e1bf78199d78b36580389fbbdcb4c9cdc2bc2b489e99d713f167b3c5";
 const SDXL: &str = "7762fd07cf82c948538e41f63f77d685e02b063e37e496e96eefd46c929f9bdc";
 
 pub(super) enum Generation {
-    Fill { prompt: String, image: Vec<u8>, mask: Vec<u8> },
+    Removal { image: Vec<u8>, mask: Vec<u8> },
     TryOn { person: Vec<u8>, garment: Vec<u8> },
     Text { prompt: String, width: u32, height: u32 },
 }
@@ -20,8 +21,8 @@ pub(super) enum Generation {
 impl Generation {
     fn prediction(self, mut image_uri: impl FnMut(Vec<u8>) -> Result<String, String>) -> Result<(&'static str, Value), String> {
         Ok(match self {
-            Self::Fill { prompt, image, mask } => {
-                ("/v1/predictions", json!({"version": INPAINT, "input": {"prompt": prompt, "image": image_uri(image)?, "mask": image_uri(mask)?}}))
+            Self::Removal { image, mask } => {
+                ("/v1/predictions", json!({"version": LAMA_VERSION, "input": {"image": image_uri(image)?, "mask": image_uri(mask)?}}))
             }
             Self::TryOn { person, garment } => (
                 "/v1/models/prunaai/p-image-try-on/predictions",
@@ -234,7 +235,7 @@ mod tests {
             let url = format!("{API}/v1/files/{}", bytes[0]);
             uploads.register(&json!({"urls":{"get":url}}))
         };
-        let (_, fill) = Generation::Fill { prompt: String::new(), image: vec![1], mask: vec![2] }.prediction(&mut upload).unwrap();
+        let (_, fill) = Generation::Removal { image: vec![1], mask: vec![2] }.prediction(&mut upload).unwrap();
         let (_, fitting) = Generation::TryOn { person: vec![3], garment: vec![4] }.prediction(upload).unwrap();
         assert_eq!(fill["input"]["image"], format!("{API}/v1/files/1"));
         assert_eq!(fill["input"]["mask"], format!("{API}/v1/files/2"));
@@ -245,11 +246,10 @@ mod tests {
     #[test]
     fn model_requests_match_verified_schemas() {
         let input = |bytes| String::from_utf8(bytes).map_err(|error| error.to_string());
-        let (path, body) =
-            Generation::Fill { prompt: "forest".into(), image: b"source".to_vec(), mask: b"mask".to_vec() }.prediction(input).expect("test inputs");
+        let (path, body) = Generation::Removal { image: b"source".to_vec(), mask: b"mask".to_vec() }.prediction(input).expect("test inputs");
         assert_eq!(path, "/v1/predictions");
-        assert_eq!(body["version"], INPAINT);
-        assert_eq!(body["input"], json!({"prompt":"forest","image":"source","mask":"mask"}));
+        assert_eq!(body["version"], LAMA_VERSION);
+        assert_eq!(body["input"], json!({"image":"source","mask":"mask"}));
         let (path, body) = Generation::TryOn { person: b"person".to_vec(), garment: b"garment".to_vec() }.prediction(input).expect("test inputs");
         assert_eq!(path, "/v1/models/prunaai/p-image-try-on/predictions");
         assert_eq!(body, json!({"input":{"person_image":"person","garment_images":["garment"]}}));
